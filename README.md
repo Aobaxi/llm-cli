@@ -2,6 +2,7 @@
 
 ![Language](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
+![CI](https://github.com/Aobaxi/llm-cli/actions/workflows/ci.yml/badge.svg)
 ![Status](https://img.shields.io/badge/status-active-brightgreen)
 
 给**任何 OpenAI 兼容端点**一个能塞进脚本的批量调用器，外加一本本地账本。
