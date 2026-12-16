@@ -19,3 +19,5 @@ jobs:
             echo "checking $f"
             node --check "$f"
           done
+      - name: Offline regression tests
+        run: node --test test.mjs

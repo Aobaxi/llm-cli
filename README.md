@@ -23,7 +23,7 @@ node chat.mjs --file ./logs.txt "总结这些日志里最常见的报错"
 ## 装
 
 ```bash
-git clone <repo>
+git clone https://github.com/Aobaxi/llm-cli.git
 cd llm-cli
 npm link          # 可选，装完能直接用 llm-chat / llm-ledger
 ```
@@ -111,7 +111,11 @@ per day      ¥0.1522  →  ~53.9 days left at this rate
 
 `calibrate` 假设输出价是输入价的 4 倍（多数模型差不多这个比例），反解输入价。两次快照之间调用太少会不准，攒多点再校。
 
-## 几句实话
+## 账本顺序与复测
+
+快照和调用按写入顺序分段。同一秒内先记余额再调用，后面的调用仍会从余额里扣除。`node --test test.mjs` 用临时账本检查余额和校准结果，无需联网。
+
+## 使用范围
 
 只支持非流式的 `chat/completions`，故意的，批量活不需要逐字吐。
 

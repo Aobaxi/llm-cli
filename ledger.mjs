@@ -66,7 +66,7 @@ const days = new Set(calls.map(r => day(r.ts))).size || 0;
 if (cmd === 'calibrate') {
   if (bals.length < 2) { console.log('need at least two balance snapshots'); process.exit(0); }
   const a = bals[bals.length - 2], b = bals[bals.length - 1];
-  const between = calls.filter(r => r.ts > a.ts && r.ts <= b.ts);
+  const between = rows.slice(rows.indexOf(a) + 1, rows.indexOf(b)).filter(r => r.type === 'call');
   const din = between.reduce((s, r) => s + (r.in || 0), 0);
   const dout = between.reduce((s, r) => s + (r.out || 0), 0);
   const spent = a.value - b.value;
@@ -83,7 +83,7 @@ if (cmd === 'calibrate') {
 let base, remaining;
 if (lastBal) {
   base = lastBal.value;
-  const after = calls.filter(r => r.ts > lastBal.ts);
+  const after = rows.slice(rows.indexOf(lastBal) + 1).filter(r => r.type === 'call');
   remaining = base - after.reduce((s, r) => s + (r.cost || 0), 0);
 } else {
   base = initVal;
