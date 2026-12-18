@@ -45,7 +45,7 @@ npm link          # 可选，装完能直接用 llm-chat / llm-ledger
 }
 ```
 
-放别处也行，`--config ./my-endpoint.json` 或环境变量 `ALT_LLM_CONFIG` 指过去。
+两个命令共用 `config.mjs`，按 `--config`、`ALT_LLM_CONFIG`、`~/.alt-llm.json` 的顺序选择配置。显式指定的文件缺失或无法解析时会报错。
 
 | 字段 | 作用 | 默认 |
 | --- | --- | --- |
@@ -82,7 +82,16 @@ done < items.txt
 
 ## 账本
 
-每次调用往 `ledger.jsonl` 追一行：
+两个命令按同样的规则定位账本。优先使用 `ALT_LLM_LEDGER`，再用配置中的 `ledger`，都没设置时使用配置文件同目录的 `ledger.jsonl`。只用环境变量且没有配置文件时，沿用 `~/.alt-llm/ledger.jsonl`。路径支持 `~/`，相对路径以当前工作目录为准。
+
+```bash
+node chat.mjs --config ./project/config.json "hello"
+node ledger.mjs --config ./project/config.json report
+```
+
+旧版的余额快照可能单独保存在 `~/.alt-llm/ledger.jsonl`。可用 `ALT_LLM_LEDGER` 指定旧文件查看，程序不会自动合并两份账本。读取账本时，文件缺失、为空或 JSON 行损坏都会报错并以非零状态退出。
+
+接口返回用量时，`chat.mjs` 向账本追加一行。
 
 ```json
 {"type":"call","ts":"2026-12-01 19:30:00","src":"chat.mjs","model":"deepseek-chat",
@@ -113,7 +122,7 @@ per day      ¥0.1522  →  ~53.9 days left at this rate
 
 ## 账本顺序与复测
 
-快照和调用按写入顺序分段。同一秒内先记余额再调用，后面的调用仍会从余额里扣除。`node --test test.mjs` 用临时账本检查余额和校准结果，无需联网。
+快照和调用按写入顺序分段。同一秒内先记余额再调用，后面的调用仍会从余额里扣除。`node --test test.mjs` 用模拟返回值和临时账本核对路径、余额、校准结果及文件读取错误，无需联网。
 
 ## 使用范围
 

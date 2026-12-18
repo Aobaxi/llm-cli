@@ -19,31 +19,16 @@
 //   "priceIn": 0.18, "priceOut": 0.72,
 //   "ledger": "~/.alt-llm/ledger.jsonl" }
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
-function expand(p) {
-  if (!p) return p;
-  if (p === '~') return os.homedir();
-  if (p.startsWith('~/') || p.startsWith('~\\')) return path.join(os.homedir(), p.slice(2));
-  return p;
-}
-
-function loadConfig(explicit) {
-  const candidates = [explicit, process.env.ALT_LLM_CONFIG,
-    path.join(os.homedir(), '.alt-llm.json')].filter(Boolean).map(expand);
-  for (const c of candidates) {
-    if (fs.existsSync(c)) return { cfg: JSON.parse(fs.readFileSync(c, 'utf8')), file: c };
-  }
-  return { cfg: {}, file: null };
-}
+import { configArgument, expand, loadConfig } from './config.mjs';
 
 const argv = process.argv.slice(2);
 let configPath = null, model = null, system = null, file = null, maxTok = null;
 const parts = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
-  if (a === '--config') configPath = argv[++i];
+  if (a === '--config') configPath = configArgument(argv[++i]);
   else if (a === '--model') model = argv[++i];
   else if (a === '--system') system = argv[++i];
   else if (a === '--file') file = argv[++i];
@@ -55,14 +40,12 @@ for (let i = 0; i < argv.length; i++) {
   else parts.push(a);
 }
 
-const { cfg, file: cfgFile } = loadConfig(configPath);
+const { cfg, ledgerPath } = loadConfig(configPath);
 const baseUrl = (process.env.ALT_LLM_BASE_URL || cfg.baseUrl || '').replace(/\/+$/, '');
 const apiKey = process.env.ALT_LLM_API_KEY || cfg.apiKey || '';
 model = model || process.env.ALT_LLM_MODEL || cfg.model || 'gpt-4o-mini';
 const priceIn = Number(process.env.ALT_LLM_PRICE_IN ?? cfg.priceIn ?? 0);
 const priceOut = Number(process.env.ALT_LLM_PRICE_OUT ?? cfg.priceOut ?? 0);
-const ledgerPath = expand(process.env.ALT_LLM_LEDGER || cfg.ledger ||
-  (cfgFile ? path.join(path.dirname(cfgFile), 'ledger.jsonl') : path.join(os.homedir(), '.alt-llm', 'ledger.jsonl')));
 
 if (!baseUrl) { console.error('missing baseUrl: set it in the config file or ALT_LLM_BASE_URL'); process.exit(2); }
 if (!apiKey) { console.error('missing apiKey: set it in the config file or ALT_LLM_API_KEY'); process.exit(2); }

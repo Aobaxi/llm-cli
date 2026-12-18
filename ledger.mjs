@@ -8,25 +8,51 @@
 //   node ledger.mjs balance 8.42      # record a real balance snapshot
 //   node ledger.mjs calibrate         # infer real prices from two snapshots
 //
-// Ledger file: $ALT_LLM_LEDGER > ~/.alt-llm/ledger.jsonl
+//   node ledger.mjs --config ./my-endpoint.json report
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
-const LEDGER = process.env.ALT_LLM_LEDGER || path.join(os.homedir(), '.alt-llm', 'ledger.jsonl');
+import { configArgument, loadConfig } from './config.mjs';
+
+const args = [];
+let configPath;
+for (let i = 2; i < process.argv.length; i++) {
+  if (process.argv[i] === '--config') configPath = configArgument(process.argv[++i]);
+  else args.push(process.argv[i]);
+}
+const [cmd, arg] = args;
+const { ledgerPath: LEDGER } = loadConfig(configPath);
 const TZ = process.env.ALT_LLM_TZ || 'Asia/Shanghai';
 const money = n => '¥' + n.toFixed(4);
 const num = n => n.toLocaleString('en-US');
 const now = () => new Date().toLocaleString('sv-SE', { timeZone: TZ });
 const day = s => (s || '').slice(0, 10);
 
-const [cmd, arg] = process.argv.slice(2);
-
 function readAll() {
-  if (!fs.existsSync(LEDGER)) return [];
-  return fs.readFileSync(LEDGER, 'utf8').split('\n').filter(Boolean).map(l => {
-    try { return JSON.parse(l); } catch { return null; }
-  }).filter(Boolean);
+  let text;
+  try {
+    text = fs.readFileSync(LEDGER, 'utf8');
+  } catch (err) {
+    console.error('cannot read ledger ' + LEDGER + ' (' + err.code + ')');
+    process.exit(1);
+  }
+  const rows = [];
+  for (const [i, line] of text.split('\n').entries()) {
+    if (!line.trim()) continue;
+    try {
+      const row = JSON.parse(line);
+      if (typeof row?.type !== 'string') throw new Error();
+      rows.push(row);
+    } catch {
+      console.error('invalid ledger entry at ' + LEDGER + ':' + (i + 1));
+      process.exit(1);
+    }
+  }
+  if (!rows.length) {
+    console.error('empty ledger: ' + LEDGER);
+    process.exit(1);
+  }
+  return rows;
 }
 function append(o) {
   fs.mkdirSync(path.dirname(LEDGER), { recursive: true });
@@ -102,5 +128,5 @@ console.log(`remaining    ${money(remaining)}`);
 if (perDay > 0) {
   console.log(`per day      ${money(perDay)}  →  ~${eta.toFixed(1)} days left at this rate`);
 } else {
-  console.log('no calls yet — run chat.mjs a few times');
+  console.log(calls.length ? 'no estimated spend — check token prices' : 'no calls yet — run chat.mjs a few times');
 }

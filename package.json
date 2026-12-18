@@ -1,6 +1,6 @@
 {
   "name": "llm-cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Batch CLI for any OpenAI-compatible chat endpoint, with a local spend ledger.",
   "type": "module",
   "bin": {
@@ -9,6 +9,7 @@
   },
   "files": [
     "chat.mjs",
+    "config.mjs",
     "ledger.mjs",
     "README.md",
     "LICENSE"
